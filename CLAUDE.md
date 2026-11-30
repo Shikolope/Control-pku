@@ -612,10 +612,36 @@ disparado por el nuevo listener de `online`.
   puede marcar con ⭐. Propuesta: base personal por perfil, igual que Mis Recetas.
   Maqueta para el INTA (privada, el dueño la comparte):
   https://claude.ai/artifact/XshFoPfyygJ4hSHrbEaFch. Diseño propuesto:
-  - Colección nueva `perfiles/{id}/alimentos/{id}` (nombre, faPorcion, gramosPorcion,
-    unidad, categoria, estimado). Requiere regla nueva en `firestore.rules`,
-    **publicada ANTES del hosting** (si no, `permission-denied` silencioso al guardar),
-    y actualizar el header de esquema de las reglas. `onSnapshot` con callback de error.
+  - Colección nueva `perfiles/{id}/alimentos/{alimentoId}` (por paciente, como
+    `recetas`). Campos: `id` (mismo formato que comidas), `nombre`, `nombreLower`
+    (`normalizarNombreBusqueda`), `faPorcion` (mg FA de la porción de referencia),
+    `gramosPorcion`, `unidad` (`'g'|'ml'`), `categoria` (solo para el ícono),
+    `estimado`, `proteina100` (solo si es estimado), `creadoEn`, `_ts`.
+    Requiere regla nueva en `firestore.rules`, **publicada ANTES del hosting** (si no,
+    `permission-denied` silencioso al guardar), y actualizar el header de esquema de
+    las reglas. `onSnapshot` con callback de error. Regla propuesta (calcada de
+    `recetas`):
+    ```
+    match /alimentos/{alimentoId} {
+      allow read: if esPropietario(uid);
+      allow create, update: if esPropietario(uid)
+        && strValido(request.resource.data.nombre, 200)
+        && enRango(request.resource.data.faPorcion, 0, 99999)
+        && enRango(request.resource.data.gramosPorcion, 0.1, 99999)
+        && request.resource.data.unidad in ['g', 'ml'];
+      allow delete: if esPropietario(uid);
+    }
+    ```
+  - Registrar un alimento propio crea una comida normal en `comidas/` con el FA ya
+    calculado por gramos, más `origenAlimentoId` (como `origenRecetaId`) — historial,
+    reportes y cierre de día no cambian, y editar el alimento no altera días pasados.
+    Favoritos sigue por nombre en `config/principal`. Papelera: `coleccionOrigen:
+    'alimentos'` + `perfilId`/`rutaOriginal`. Respaldos diarios no lo incluyen (mismo
+    criterio que `recetas`).
+  - Según respuestas del INTA: si "solo FA exacto", sobran `estimado`/`proteina100` y
+    la regla exige `estimado == false`; si el nutricionista debe ver la lista, darle
+    lectura en esta regla (hoy `recetas` es solo de la familia) + pantalla en
+    `profesional.html`; bloquear nombres oficiales se valida en la app, no en la regla.
   - Casilla opcional "💾 Guardar en Mis Alimentos" en el formulario custom (sin paso
     obligatorio nuevo en el flujo de registro).
   - Aparece en el buscador con etiqueta "👤 Mío", categoría "Mis Alimentos" junto a
