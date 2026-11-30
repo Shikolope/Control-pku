@@ -606,6 +606,33 @@ disparado por el nuevo listener de `online`.
   534 familias reales, aunque el cambio estuviera bien acotado técnicamente. Si se
   retoma, evaluar una versión que NO le pida nada al usuario en el flujo de agregar
   (ver `feedback_flujos_core` en memoria del agente para el detalle de esta decisión).
+- **"Mis Alimentos" — esperando respuesta del INTA (2026-11-30).** Hoy un alimento
+  que no está en la Tabla Oficial se ingresa con "Mi alimento no está en la lista"
+  (`agregarAlimentoCustom`) y sirve solo esa vez: no se guarda para reutilizar ni se
+  puede marcar con ⭐. Propuesta: base personal por perfil, igual que Mis Recetas.
+  Maqueta para el INTA (privada, el dueño la comparte):
+  https://claude.ai/artifact/XshFoPfyygJ4hSHrbEaFch. Diseño propuesto:
+  - Colección nueva `perfiles/{id}/alimentos/{id}` (nombre, faPorcion, gramosPorcion,
+    unidad, categoria, estimado). Requiere regla nueva en `firestore.rules`,
+    **publicada ANTES del hosting** (si no, `permission-denied` silencioso al guardar),
+    y actualizar el header de esquema de las reglas. `onSnapshot` con callback de error.
+  - Casilla opcional "💾 Guardar en Mis Alimentos" en el formulario custom (sin paso
+    obligatorio nuevo en el flujo de registro).
+  - Aparece en el buscador con etiqueta "👤 Mío", categoría "Mis Alimentos" junto a
+    Favoritos (solo si hay alguno), se registra por gramos vía `calcularFA`, aviso de
+    que no es de la Tabla Oficial al seleccionarlo, se puede marcar con ⭐.
+  - Sección de administración (editar/borrar); editar aplica solo hacia adelante,
+    borrar va a la papelera (`archivarEnPapelera` sin `await`).
+  - Ojo, visto al armar la maqueta: el buscador actual muestra "undefined" en la
+    medida casera de un ítem sin `medidaCasera`, y `esSoloHFA` marca "⚠️ solo HFA"
+    según la categoría (ej. `pure`). Los alimentos propios necesitan trato aparte ahí.
+  - **Preguntas abiertas al INTA (definen la implementación):** (1) ¿permitir guardar
+    estimados por proteína o solo FA exacto del envase? (2) ¿propios antes o después de
+    los oficiales en la búsqueda? (3) ¿el nutricionista ve la lista en
+    `profesional.html`? (4) ¿bloquear nombres iguales a la Tabla Oficial? (5) ¿texto
+    del aviso OK?
+  - Se descartó "Repetir una comida de ayer" (se implementó y se quitó sin commitear):
+    era un parche para esta misma necesidad.
 - Cuenta profesional + cuenta de familia con el mismo correo (2026-08-13): hoy es
   posible técnicamente (`firestore.rules` no lo bloquea, cada rol vive bajo su propio
   path para el mismo `uid`), pero el flujo es malo — si un profesional inicia sesión
