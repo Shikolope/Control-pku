@@ -1684,6 +1684,65 @@
             cursor: pointer;
             font-family: 'Lexend', sans-serif;
         }
+
+        /* ---- TOQUE NAVIDEÑO (temporal) ----
+           Solo decorativo. Todo cuelga de html.navidad, que el script "TOQUE
+           NAVIDEÑO" del final del archivo pone y saca según la fecha. */
+        .navidad-luces, .navidad-gorro, .navidad-saludo { display: none; }
+        html.navidad .navidad-luces {
+            display: flex;
+            justify-content: space-between;
+            border-top: 2px solid #2F6B4F;
+            margin: -6px 0 12px;
+            padding: 0 4px;
+            pointer-events: none;
+        }
+        .navidad-luces i {
+            width: 7px;
+            height: 10px;
+            border-radius: 40% 40% 50% 50%;
+            background: var(--luz);
+            box-shadow: 0 2px 6px var(--luz);
+            animation: navidadLuz 2.4s ease-in-out infinite;
+        }
+        .navidad-luces i:nth-child(4n+1) { --luz: #E2574C; }
+        .navidad-luces i:nth-child(4n+2) { --luz: #E8A33D; animation-delay: .6s; }
+        .navidad-luces i:nth-child(4n+3) { --luz: #2FAE6B; animation-delay: 1.2s; }
+        .navidad-luces i:nth-child(4n+4) { --luz: #3D8BC4; animation-delay: 1.8s; }
+        @keyframes navidadLuz { 50% { opacity: .35; } }
+        html.navidad .app-logo { position: relative; }
+        html.navidad .navidad-gorro {
+            display: block;
+            position: absolute;
+            top: -9px;
+            left: 6px;
+            transform: rotate(-8deg);
+            pointer-events: none;
+        }
+        html.navidad .navidad-saludo {
+            display: block;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #B23A31;
+            margin: -8px 0 14px;
+        }
+        .navidad-copo {
+            position: fixed;
+            top: -30px;
+            z-index: 500;
+            color: #8FC3E3;
+            pointer-events: none;
+            user-select: none;
+            animation: navidadNieve linear both;
+        }
+        @keyframes navidadNieve {
+            to { transform: translate(30px, calc(100vh + 60px)) rotate(200deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .navidad-luces i { animation: none; }
+            .navidad-copo { display: none; }
+        }
     </style>
 </head>
 <body>
@@ -1873,8 +1932,10 @@
 </div>
 
 <div class="app-container">
+    <div class="navidad-luces" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <header>
         <div class="app-logo">
+            <svg class="navidad-gorro" width="24" height="18" viewBox="0 0 24 18" aria-hidden="true"><path d="M4 13C5 6 10 1 20 5C17 6 18 10 19 13Z" fill="#D9483D"/><rect x="2" y="12" width="19" height="5" rx="2.5" fill="#fff" stroke="#D5DEDE" stroke-width=".7"/><circle cx="21" cy="6" r="2.6" fill="#fff" stroke="#D5DEDE" stroke-width=".7"/></svg>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M12 2C12 2 5 10 5 15C5 19 8 22 12 22C16 22 19 19 19 15C19 10 12 2 12 2Z" fill="#1B5E5E"/>
             </svg>
@@ -1917,6 +1978,7 @@
             </div>
         </div>
     </header>
+    <div class="navidad-saludo">🎄 ¡Feliz Navidad para ti y tu familia! 🎄</div>
 
     <!-- Banner: nueva versión disponible -->
     <div id="pkuNuevaVersionBanner">
@@ -12044,6 +12106,46 @@
                 if (y > startY && scrollTop === 0) e.preventDefault();
             }
         }, { passive: false });
+    })();
+</script>
+<script>
+    // ---- TOQUE NAVIDEÑO (temporal, solo decorativo) ----
+    // Se enciende y se apaga solo por fecha local; no toca datos ni Firestore.
+    // Pasada la fecha se puede borrar: este bloque, el CSS "TOQUE NAVIDEÑO" y
+    // los elementos .navidad-* del header.
+    (function() {
+        var DESDE = '2026-12-23', HASTA = '2026-12-27'; // ambos inclusive
+
+        function actualizarNavidad() {
+            var hoy = fechaHoyLocal();
+            var activa = hoy >= DESDE && hoy <= HASTA;
+            document.documentElement.classList.toggle('navidad', activa);
+            return activa;
+        }
+
+        // Nieve breve al abrir: cada copo se elimina al terminar de caer.
+        function nevar() {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            for (var i = 0; i < 18; i++) {
+                var copo = document.createElement('span');
+                copo.className = 'navidad-copo';
+                copo.setAttribute('aria-hidden', 'true');
+                copo.textContent = '\u2744\uFE0E';
+                copo.style.left = (Math.random() * 95) + 'vw';
+                copo.style.fontSize = (10 + Math.random() * 10) + 'px';
+                copo.style.opacity = 0.4 + Math.random() * 0.4;
+                copo.style.animationDuration = (6 + Math.random() * 4) + 's';
+                copo.style.animationDelay = (Math.random() * 5) + 's';
+                copo.addEventListener('animationend', function() { this.remove(); });
+                document.body.appendChild(copo);
+            }
+        }
+
+        if (actualizarNavidad()) nevar();
+        // El TWA puede quedar abierto por días sin recargar: revisar al volver.
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') actualizarNavidad();
+        });
     })();
 </script>
 </body>
